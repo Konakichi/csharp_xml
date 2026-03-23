@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<DATA id="DATA" xmlns="http://xml.e-tax.nta.go.jp/XSD/hojin" xmlns:gen="http://xml.e-tax.nta.go.jp/XSD/general" xmlns:kyo="http://xml.e-tax.nta.go.jp/XSD/kyotsu" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<RHO0061 VR="25.0.0" id="RHO0061">
+<CATALOG id="CATALOG">
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:description id="REPORT">
+<SEND_DATA/>
+<IT_SEC>
+<rdf:description about="#IT"/>
+</IT_SEC>
+<FORM_SEC>
+<rdf:Seq>
+<rdf:li>
+<rdf:description about="#HOE701-1"/>
+</rdf:li>
+</rdf:Seq>
+</FORM_SEC>
+<TENPU_SEC/>
+<XBRL_SEC/>
+<XBRL2_1_SEC/>
+<SOFUSHO_SEC>
+<rdf:description about="#TEA050-1"/>
+</SOFUSHO_SEC>
+<ATTACH_SEC/>
+<CSV_SEC/>
+</rdf:description>
+</rdf:RDF>
+</CATALOG>
+<CONTENTS id="CONTENTS">
+<IT VR="1.5" id="IT">
+<ZEIMUSHO ID="ZEIMUSHO">
+<gen:zeimusho_CD>04101</gen:zeimusho_CD>
+<gen:zeimusho_NM>札幌中</gen:zeimusho_NM>
+</ZEIMUSHO>
+<NOZEISHA_ID ID="NOZEISHA_ID">2222222222222200</NOZEISHA_ID>
+<NOZEISHA_BANGO ID="NOZEISHA_BANGO">
+<gen:hojinbango>9888877776666</gen:hojinbango>
+</NOZEISHA_BANGO>
+<NOZEISHA_NM ID="NOZEISHA_NM">おおお</NOZEISHA_NM>
+<NOZEISHA_ADR ID="NOZEISHA_ADR">あああ</NOZEISHA_ADR>
+<DAIHYO_NM ID="DAIHYO_NM">あああああああああ</DAIHYO_NM>
+<DAIHYO_ADR ID="DAIHYO_ADR">ああああああああああああ</DAIHYO_ADR>
+<TETSUZUKI ID="TETSUZUKI">
+<procedure_CD>RHO0061</procedure_CD>
+<procedure_NM>予定申告</procedure_NM>
+</TETSUZUKI>
+<JIGYO_NENDO_FROM ID="JIGYO_NENDO_FROM">
+<gen:era>5</gen:era>
+<gen:yy>10</gen:yy>
+<gen:mm>10</gen:mm>
+<gen:dd>10</gen:dd>
+</JIGYO_NENDO_FROM>
+<JIGYO_NENDO_TO ID="JIGYO_NENDO_TO">
+<gen:era>5</gen:era>
+<gen:yy>10</gen:yy>
+<gen:mm>10</gen:mm>
+<gen:dd>10</gen:dd>
+</JIGYO_NENDO_TO>
+</IT>
+<HOE701 VR="6.0" id="HOE701-1" page="1" sakuseiDay="2026-03-23" sakuseiNM="おおお" softNM="ntaclient">
+<RZA00000>
+<RZA00020 IDREF="ZEIMUSHO"/>
+<RZA00030 IDREF="NOZEISHA_ADR"/>
+<RZA00050>
+<RZA00070 IDREF="NOZEISHA_NM"/>
+</RZA00050>
+<RZA00075 IDREF="NOZEISHA_BANGO"/>
+<RZA00080>
+<RZA00100 IDREF="DAIHYO_NM"/>
+</RZA00080>
+<RZA00110 IDREF="DAIHYO_ADR"/>
+<RZA00120>
+<RZA00130 IDREF="JIGYO_NENDO_FROM"/>
+<RZA00140 IDREF="JIGYO_NENDO_TO"/>
+</RZA00120>
+</RZA00000>
+<RZB00000>
+<RZB00010>
+<RZB00020>1111111100</RZB00020>
+</RZB00010>
+</RZB00000>
+<RZC00000>
+<RZC00010>
+<gen:era>5</gen:era>
+<gen:yy>5</gen:yy>
+<gen:mm>5</gen:mm>
+<gen:dd>5</gen:dd>
+</RZC00010>
+<RZC00020>
+<gen:era>5</gen:era>
+<gen:yy>6</gen:yy>
+<gen:mm>6</gen:mm>
+<gen:dd>6</gen:dd>
+</RZC00020>
+</RZC00000>
+<RZF00000>令七・四・一</RZF00000>
+</HOE701>
+<HOE701 VR="6.0" id="HOE701-1" page="2" sakuseiDay="2026-03-23" sakuseiNM="おおお" softNM="ntaclient">
+<RZA00000>
+<RZA00020 IDREF="ZEIMUSHO"/>
+<RZA00030 IDREF="NOZEISHA_ADR"/>
+<RZA00050>
+<RZA00070 IDREF="NOZEISHA_NM"/>
+</RZA00050>
+<RZA00075 IDREF="NOZEISHA_BANGO"/>
+<RZA00080>
+<RZA00100 IDREF="DAIHYO_NM"/>
+</RZA00080>
+<RZA00110 IDREF="DAIHYO_ADR"/>
+<RZA00120>
+<RZA00130 IDREF="JIGYO_NENDO_FROM"/>
+<RZA00140 IDREF="JIGYO_NENDO_TO"/>
+</RZA00120>
+</RZA00000>
+<RZB00000>
+<RZB00010>
+<RZB00020>1111111100</RZB00020>
+</RZB00010>
+</RZB00000>
+<RZC00000>
+<RZC00010>
+<gen:era>5</gen:era>
+<gen:yy>5</gen:yy>
+<gen:mm>5</gen:mm>
+<gen:dd>5</gen:dd>
+</RZC00010>
+<RZC00020>
+<gen:era>5</gen:era>
+<gen:yy>6</gen:yy>
+<gen:mm>6</gen:mm>
+<gen:dd>6</gen:dd>
+</RZC00020>
+</RZC00000>
+<RZF00000>令七・四・一</RZF00000>
+</HOE701>
+<HOE702 VR="6.0" id="HOE701-1" page="1" sakuseiDay="2026-03-23" sakuseiNM="おおお" softNM="ntaclient">
+<HOE702-1>
+<DEA00000>
+<DEA00020 IDREF="ZEIMUSHO"/>
+<DEA00030 IDREF="NOZEISHA_ADR"/>
+<DEA00050>
+<DEA00070 IDREF="NOZEISHA_NM"/>
+</DEA00050>
+<DEA00075 IDREF="NOZEISHA_BANGO"/>
+<DEA00080>
+<DEA00100 IDREF="DAIHYO_NM"/>
+</DEA00080>
+<DEA00110 IDREF="DAIHYO_ADR"/>
+<DEA00120>
+<DEA00130 IDREF="JIGYO_NENDO_FROM"/>
+<DEA00140 IDREF="JIGYO_NENDO_TO"/>
+</DEA00120>
+</DEA00000>
+<DEB00000>
+<DEB00010>
+<DEB00020>1111111100</DEB00020>
+</DEB00010>
+</DEB00000>
+<DEC00000>
+<DEC00010>
+<gen:era>5</gen:era>
+<gen:yy>5</gen:yy>
+<gen:mm>5</gen:mm>
+<gen:dd>5</gen:dd>
+</DEC00010>
+<DEC00020>
+<gen:era>5</gen:era>
+<gen:yy>6</gen:yy>
+<gen:mm>6</gen:mm>
+<gen:dd>6</gen:dd>
+</DEC00020>
+<DEC00020>
+<gen:era>5</gen:era>
+<gen:yy>6</gen:yy>
+<gen:mm>6</gen:mm>
+<gen:dd>6</gen:dd>
+</DEC00020>
+</DEC00000>
+<DEF00000>令七・四・一</DEF00000>
+</HOE702-1>
+<HOE702-2>
+<ABA00000>
+<ABA00020 IDREF="ZEIMUSHO"/>
+<ABA00030 IDREF="NOZEISHA_ADR"/>
+<ABA00050>
+<ABA00070 IDREF="NOZEISHA_NM"/>
+</ABA00050>
+<ABA00075 IDREF="NOZEISHA_BANGO"/>
+<ABA00080>
+<ABA00100 IDREF="DAIHYO_NM"/>
+</ABA00080>
+<ABA00110 IDREF="DAIHYO_ADR"/>
+<ABA00120>
+<ABA00130 IDREF="JIGYO_NENDO_FROM"/>
+<ABA00140 IDREF="JIGYO_NENDO_TO"/>
+</ABA00120>
+</ABA00000>
+<ABB00000>
+<ABB00010>
+<ABB00020>1111111100</ABB00020>
+</ABB00010>
+</ABB00000>
+<ABC00000>
+<ABC00010>
+<gen:era>5</gen:era>
+<gen:yy>5</gen:yy>
+<gen:mm>5</gen:mm>
+<gen:dd>5</gen:dd>
+</ABC00010>
+<ABC00020>
+<gen:era>5</gen:era>
+<gen:yy>6</gen:yy>
+<gen:mm>6</gen:mm>
+<gen:dd>6</gen:dd>
+</ABC00020>
+</ABC00000>
+<ABF00000>令七・四・一</ABF00000>
+</HOE702-2>
+</HOE702>
+<SOFUSHO VR="2.0" fid="TEA050" id="TEA050-1" page="1" sakuseiDay="2026-03-23" sakuseiNM="おおお" softNM="ntaclient" xmlns="http://xml.e-tax.nta.go.jp/XSD/kyotsu">
+<AEA00000>
+<AEA00020 IDREF="ZEIMUSHO"/>
+<AEA00040>
+<AEA00060 IDREF="NOZEISHA_ADR"/>
+</AEA00040>
+<AEA00080>
+<AEA00100 IDREF="NOZEISHA_NM"/>
+</AEA00080>
+<AEA00110>
+<AEA00130 IDREF="DAIHYO_NM"/>
+</AEA00110>
+<AEA00140>
+<AEA00160 IDREF="DAIHYO_ADR"/>
+</AEA00140>
+</AEA00000>
+</SOFUSHO>
+</CONTENTS>
+</RHO0061>
+</DATA>
