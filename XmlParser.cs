@@ -7,7 +7,7 @@ using System.Xml.Linq;
 namespace CsharpXml;
 
 /// <summary>
-/// タグの名前と値を保持するクラス
+/// タグの名前と値を保持するクラス（要件2: ITタグ用）
 /// </summary>
 public class Tag
 {
@@ -18,43 +18,60 @@ public class Tag
 }
 
 /// <summary>
-/// ^[A-Z]{3}[0-9]{5}$ にマッチするフォームタグと子要素を階層で保持するクラス。
-/// [A-Z]{3}[0-9]{5}$ にマッチしない子要素（gen:era 等）もリーフとして Children に含む。
+/// [A-Z]{3}[0-9]{5} タグ一つのフィールドエントリ（key/valueペア）。
+/// 子要素なし: Key=""、子要素あり: Key=子要素のローカル名（プレフィックス除く）
 /// </summary>
-public class FormTag
-{
-    public required string Name { get; set; }
-    /// <summary>直接のテキスト値（子要素のテキストは含まない）</summary>
-    public string Value { get; set; } = "";
-    public List<FormTag> Children { get; set; } = [];
-    /// <summary>兄弟要素内で同名タグが複数ある場合の出現順（1始まり）</summary>
-    public int OccurrenceIndex { get; set; } = 1;
+public record FieldEntry(string Key, string Value);
 
-    public override string ToString() => $"Name={Name}, Value={Value}, Children={Children.Count}";
+/// <summary>
+/// [A-Z]{3}[0-9]{5} タグ一つを表す。
+/// Entries には IDREF展開後のkey/valueペアをフラットに保持。値があるものだけ。
+/// </summary>
+public class FormField
+{
+    public required string TagName { get; set; }
+    public List<FieldEntry> Entries { get; set; } = [];
+
+    public override string ToString() => $"TagName={TagName}, Entries={Entries.Count}";
 }
 
 /// <summary>
-/// ^[A-Z]{3}[0-9]{3}$ タグ（HOE701等）の1回の出現を表すクラス。
-/// セクションなし（HOE701等）の場合 Sections のキーは ""。
-/// セクションあり（HOE702等）の場合 Sections のキーは HOE702-1 等の中間タグ名。
+/// セクション一つを表す。
+/// セクションなし（HOE701等）の場合 Label = ""。
+/// セクションあり（HOE702等）の場合 Label = "HOE702-1" 等の中間タグ名。
+/// 同じラベルが複数存在する場合もある（HOE702-1が2回など）。
 /// </summary>
-public class FormInstance
+public class FormSection
 {
-    public Dictionary<string, List<FormTag>> Sections { get; set; } = [];
+    public string Label { get; set; } = "";
+    public List<FormField> Fields { get; set; } = [];
+}
+
+/// <summary>
+/// [A-Z]{3}[0-9]{3} タグ（HOE701等）の1回の出現を表す。
+/// Sections は出現順のリスト。
+/// </summary>
+public class FormOccurrence
+{
+    public List<FormSection> Sections { get; set; } = [];
 }
 
 public partial class XmlParser
 {
-    // XMLネームスペースを除いたローカル名でタグを検索するヘルパー
+    // XMLネームスペースを除いたローカル名を返すヘルパー
     private static string LocalName(XElement el) => el.Name.LocalName;
 
-    // ^[A-Z]{3}[0-9]{5}$ パターン（コンパイル時生成）
+    // [A-Z]{3}[0-9]{5} パターン（フィールドタグ: RZA00020等）
     [GeneratedRegex(@"^[A-Z]{3}[0-9]{5}$")]
-    private static partial Regex FormChildPatternRegex();
+    private static partial Regex FieldTagPatternRegex();
 
-    // ^[A-Z]{3}[0-9]{3}$ パターン（コンパイル時生成）
+    // [A-Z]{3}[0-9]{3} パターン（親タグ: HOE701等）
     [GeneratedRegex(@"^[A-Z]{3}[0-9]{3}$")]
     private static partial Regex ParentPatternRegex();
+
+    // [A-Z]{3}[0-9]{3}-\d+ パターン（セクションラベル: HOE702-1等）
+    [GeneratedRegex(@"^[A-Z]{3}[0-9]{3}-\d+$")]
+    private static partial Regex SectionLabelPatternRegex();
 
     /// <summary>
     /// 要件1: ROOTタグ(DATA)配下1番目の要素名とVR属性値を取得する
@@ -94,11 +111,11 @@ public partial class XmlParser
             else
             {
                 // 子要素がある場合: 各子要素をTagとして格納
-                result[childName] = grandChildren.Select(gc => new Tag
+                result[childName] = [.. grandChildren.Select(gc => new Tag
                 {
                     Name = LocalName(gc),
                     Value = gc.Value
-                }).ToList();
+                })];
             }
         }
 
@@ -106,142 +123,133 @@ public partial class XmlParser
     }
 
     /// <summary>
-    /// 要件3: ^[A-Z]{3}[0-9]{3}$ にマッチするタグ（HOE701, HOE702等）を
-    /// 出現ごとに別々の FormInstance として取得する。
-    ///
-    /// - HOE701等（直下に [A-Z]{3}[0-9]{5}$ タグが来る場合）:
-    ///     Sections[""] にタグリストを格納
-    /// - HOE702等（直下に HOE702-1 等の中間タグが来る場合）:
-    ///     Sections["HOE702-1"], Sections["HOE702-2"] のようにセクションごとに格納
-    ///
-    /// FormTag.Children には [A-Z]{3}[0-9]{5}$ 子タグだけでなく
-    /// gen:era 等のパターン非マッチ子要素もリーフとして含む。
+    /// IT配下のID属性マップを構築（IDREF解決用）。
+    /// キー: ID属性の値（例: "ZEIMUSHO"）、値: そのXElement
     /// </summary>
-    public static Dictionary<string, List<FormInstance>> GetFormTagHierarchy(XDocument doc)
+    private static Dictionary<string, XElement> BuildIdMap(XDocument doc)
     {
-        var result = new Dictionary<string, List<FormInstance>>();
+        var itElement = doc.Descendants().FirstOrDefault(e => LocalName(e) == "IT");
+        if (itElement == null) return [];
+        return itElement.Descendants()
+            .Where(e => e.Attribute("ID") != null)
+            .ToDictionary(e => e.Attribute("ID")!.Value, e => e);
+    }
+
+    /// <summary>
+    /// 要素のkey/valueエントリを構築する。
+    /// 子要素なし → FieldEntry("", テキスト値)
+    /// 子要素あり → FieldEntry(子要素のローカル名, 子要素のテキスト値) のリスト（値があるものだけ）
+    /// </summary>
+    private static List<FieldEntry> BuildEntries(XElement el)
+    {
+        var children = el.Elements().ToList();
+        if (children.Count == 0)
+        {
+            var text = el.Value.Trim();
+            return string.IsNullOrEmpty(text) ? [] : [new FieldEntry("", text)];
+        }
+        // [A-Z]{3}[0-9]{5} の子要素はコンテナなので除外（別途フラット収集される）
+        // gen:era 等のリーフ系子要素のみを対象とする
+        return [.. children
+            .Where(c => !FieldTagPatternRegex().IsMatch(LocalName(c)))
+            .Select(c => new FieldEntry(LocalName(c), c.Value.Trim()))
+            .Where(e => !string.IsNullOrEmpty(e.Value))];
+    }
+
+    /// <summary>
+    /// [A-Z]{3}[0-9]{5} 要素から FormField を構築する。
+    /// IDREFあり: IT配下から参照先を解決して展開。
+    /// IDREFなし: 自身のテキスト値または子要素を使用。
+    /// 値がない場合は null を返す（保持しない）。
+    /// </summary>
+    private static FormField? BuildFormField(XElement el, Dictionary<string, XElement> idMap)
+    {
+        var idref = el.Attribute("IDREF")?.Value;
+        List<FieldEntry> entries;
+
+        if (idref != null)
+        {
+            // IDREF属性あり: IT配下から参照先を検索して展開
+            if (!idMap.TryGetValue(idref, out var refEl)) return null;
+            entries = BuildEntries(refEl);
+        }
+        else
+        {
+            // IDREF属性なし: 自身のテキスト値または子要素から構築
+            entries = BuildEntries(el);
+        }
+
+        return entries.Count == 0 ? null : new FormField { TagName = LocalName(el), Entries = entries };
+    }
+
+    /// <summary>
+    /// コンテナ要素内のすべての [A-Z]{3}[0-9]{5} 子孫をフラットに収集する。
+    /// 値（エントリ）がないタグは除外。
+    /// </summary>
+    private static List<FormField> CollectFormFields(XElement container, Dictionary<string, XElement> idMap)
+    {
+        return [.. container.Descendants()
+            .Where(e => FieldTagPatternRegex().IsMatch(LocalName(e)))
+            .Select(e => BuildFormField(e, idMap))
+            .OfType<FormField>()];
+    }
+
+    /// <summary>
+    /// 要件3: [A-Z]{3}[0-9]{3} タグ（HOE701等）をすべて解析し、出現ごとの FormOccurrence を返す。
+    ///
+    /// データ構造:
+    /// Dictionary&lt;string, List&lt;FormOccurrence&gt;&gt;
+    ///   キー: タグ名（"HOE701" 等）
+    ///   値: 出現順のリスト（HOE701が2回出現 → 2要素）
+    ///     FormOccurrence.Sections: セクションのリスト
+    ///       FormSection.Label: "" または "HOE702-1" 等（重複あり）
+    ///       FormSection.Fields: [A-Z]{3}[0-9]{5} タグのフラットなリスト
+    ///         FormField.TagName: タグ名（例: "RZA00020"）
+    ///         FormField.Entries: key/valueペア
+    ///           子要素なし: ("", テキスト値)
+    ///           子要素あり: (子要素ローカル名, テキスト値)
+    ///           IDREFあり: IT配下の参照先を展開して同様に構築
+    /// </summary>
+    public static Dictionary<string, List<FormOccurrence>> GetFormData(XDocument doc)
+    {
+        var idMap = BuildIdMap(doc);
+        var result = new Dictionary<string, List<FormOccurrence>>();
 
         foreach (var parent in doc.Descendants().Where(e => ParentPatternRegex().IsMatch(LocalName(e))))
         {
-            var instance = new FormInstance();
+            var occurrence = new FormOccurrence();
+            var directChildren = parent.Elements().ToList();
 
-            foreach (var child in parent.Elements())
+            // 直下の子要素にセクションラベル（HOE702-1等）があるか判定
+            if (directChildren.Any(c => SectionLabelPatternRegex().IsMatch(LocalName(c))))
             {
-                if (FormChildPatternRegex().IsMatch(LocalName(child)))
+                // セクションあり（HOE702等）: 各直下子要素がセクションコンテナ
+                foreach (var sectionEl in directChildren)
                 {
-                    // 直接 [A-Z]{3}[0-9]{5}$ タグが来る場合 → セクションなし("")
-                    var tag = CreateFormTag(child);
-                    if (tag != null)
+                    occurrence.Sections.Add(new FormSection
                     {
-                        if (!instance.Sections.TryGetValue("", out var defaultSection))
-                            instance.Sections[""] = defaultSection = [];
-                        defaultSection.Add(tag);
-                    }
+                        Label = LocalName(sectionEl),
+                        Fields = CollectFormFields(sectionEl, idMap)
+                    });
                 }
-                else
+            }
+            else
+            {
+                // セクションなし（HOE701等）: 全体を1つの無名セクション（Label=""）として扱う
+                occurrence.Sections.Add(new FormSection
                 {
-                    // 中間タグ（HOE702-1 等）→ タグ名をセクションキーとして使用
-                    var sectionName = LocalName(child);
-                    instance.Sections[sectionName] = FindFormTagsInSection(child);
-                }
+                    Label = "",
+                    Fields = CollectFormFields(parent, idMap)
+                });
             }
 
             var parentName = LocalName(parent);
-            if (!result.TryGetValue(parentName, out var instances))
-                result[parentName] = instances = [];
-            instances.Add(instance);
+            if (!result.TryGetValue(parentName, out var list))
+                result[parentName] = list = [];
+            list.Add(occurrence);
         }
 
         return result;
-    }
-
-    /// <summary>
-    /// 中間タグ（HOE702-1等）の下から [A-Z]{3}[0-9]{5}$ タグを直接探して返す。
-    /// 非マッチの中間タグはスキップして再帰探索する。
-    /// 値も子要素もないタグは除外する。
-    /// </summary>
-    private static List<FormTag> FindFormTagsInSection(XElement container)
-    {
-        var result = new List<FormTag>();
-        foreach (var child in container.Elements())
-        {
-            if (FormChildPatternRegex().IsMatch(LocalName(child)))
-            {
-                var tag = CreateFormTag(child);
-                if (tag != null) result.Add(tag);
-            }
-            else
-                result.AddRange(FindFormTagsInSection(child)); // 中間タグをスキップ
-        }
-        AssignOccurrenceIndex(result);
-        return result;
-    }
-
-    /// <summary>
-    /// [A-Z]{3}[0-9]{5}$ 要素から FormTag を作成し、子要素を再帰的に構築する。
-    /// 値も子要素もない場合は null を返す（保持しない）。
-    /// </summary>
-    private static FormTag? CreateFormTag(XElement el)
-    {
-        // 直接のテキスト値のみ取得（子要素のテキストは含まない）
-        var directText = string.Concat(
-            el.Nodes().OfType<XText>().Select(t => t.Value.Trim())
-        ).Trim();
-
-        var children = BuildFormTagChildren(el);
-
-        // 値も子要素もない場合は保持しない
-        if (string.IsNullOrEmpty(directText) && children.Count == 0)
-            return null;
-
-        return new FormTag
-        {
-            Name = LocalName(el),
-            Value = directText,
-            Children = children
-        };
-    }
-
-    /// <summary>
-    /// [A-Z]{3}[0-9]{5}$ タグの子要素を収集する。
-    /// - 子が [A-Z]{3}[0-9]{5}$ にマッチ → FormTag として再帰的に構築（値も子もなければ除外）
-    /// - 子が非マッチ（gen:era 等） → 値があればリーフ FormTag として追加
-    /// </summary>
-    private static List<FormTag> BuildFormTagChildren(XElement parent)
-    {
-        var result = new List<FormTag>();
-        foreach (var child in parent.Elements())
-        {
-            if (FormChildPatternRegex().IsMatch(LocalName(child)))
-            {
-                var tag = CreateFormTag(child);
-                if (tag != null) result.Add(tag);
-            }
-            else
-            {
-                // パターン非マッチの子要素（gen:era 等）は値があればリーフとして保持
-                var value = child.Value.Trim();
-                if (!string.IsNullOrEmpty(value))
-                    result.Add(new FormTag { Name = LocalName(child), Value = value });
-            }
-        }
-        AssignOccurrenceIndex(result);
-        return result;
-    }
-
-    /// <summary>
-    /// リスト内で同名タグが複数ある場合に OccurrenceIndex を 1始まりで付与する。
-    /// 1つしかない場合は OccurrenceIndex = 1 のまま（デフォルト値）。
-    /// </summary>
-    private static void AssignOccurrenceIndex(List<FormTag> tags)
-    {
-        var counter = new Dictionary<string, int>();
-        foreach (var tag in tags)
-        {
-            counter.TryGetValue(tag.Name, out var n);
-            tag.OccurrenceIndex = ++n;
-            counter[tag.Name] = n;
-        }
     }
 
     public static void Main(string[] args)
@@ -275,39 +283,32 @@ public partial class XmlParser
         Console.WriteLine();
 
         // ── 要件3 ───────────────────────────────────────────────────
-        Console.WriteLine("=== 要件3: フォームタグ階層 ===");
-        foreach (var (formName, instances) in GetFormTagHierarchy(doc))
+        Console.WriteLine("=== 要件3: フォームデータ ===");
+        foreach (var (formName, occurrences) in GetFormData(doc))
         {
-            for (var i = 0; i < instances.Count; i++)
+            for (var i = 0; i < occurrences.Count; i++)
             {
                 Console.WriteLine($"[{formName}] 出現{i + 1}回目");
-                foreach (var (sectionName, tags) in instances[i].Sections)
+                foreach (var section in occurrences[i].Sections)
                 {
-                    if (!string.IsNullOrEmpty(sectionName))
-                        Console.WriteLine($"  <{sectionName}>");
-                    PrintFormTags(tags, indent: string.IsNullOrEmpty(sectionName) ? 2 : 4);
+                    // セクションラベルあり（HOE702-1等）の場合は表示
+                    if (!string.IsNullOrEmpty(section.Label))
+                        Console.WriteLine($"  <{section.Label}>");
+
+                    var indent = string.IsNullOrEmpty(section.Label) ? 2 : 4;
+                    var pad = new string(' ', indent);
+
+                    foreach (var field in section.Fields)
+                    {
+                        Console.WriteLine($"{pad}{field.TagName}");
+                        foreach (var entry in field.Entries)
+                        {
+                            var keyPart = string.IsNullOrEmpty(entry.Key) ? "(値)" : entry.Key;
+                            Console.WriteLine($"{pad}  {keyPart}: {entry.Value}");
+                        }
+                    }
                 }
             }
-        }
-    }
-
-    private static void PrintFormTags(List<FormTag> tags, int indent)
-    {
-        // 同名タグが複数あるものをインデックス表示するために重複名を収集
-        var duplicateNames = tags
-            .GroupBy(t => t.Name)
-            .Where(g => g.Count() > 1)
-            .Select(g => g.Key)
-            .ToHashSet();
-
-        var pad = new string(' ', indent);
-        foreach (var tag in tags)
-        {
-            var idx = duplicateNames.Contains(tag.Name) ? $"[{tag.OccurrenceIndex}]" : "";
-            var val = string.IsNullOrEmpty(tag.Value) ? "" : $" = {tag.Value}";
-            Console.WriteLine($"{pad}{tag.Name}{idx}{val}");
-            if (tag.Children.Count > 0)
-                PrintFormTags(tag.Children, indent + 2);
         }
     }
 }
